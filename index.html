@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="My Chart">
+<meta name="theme-color" content="#f7f4ef">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<title>My Chart</title>
+<style>
+:root{
+  --paper:#f7f4ef; --ink:#1d1d1f; --muted:#6e6a64; --line:#2b2b2b; --soft:#ddd8cf;
+  --red:#c8202c; --green:#2d7d32; --lgreen:#a5d67e; --accent:#7a3b69; --card:#fff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+.hidden{display:none!important}
+header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;background:rgba(247,244,239,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--soft)}
+header.top h1{margin:0;font-size:20px;letter-spacing:-.01em}
+#subtitle{font-size:13px;color:var(--muted)}
+.iconbtn{border:1px solid var(--soft);background:#fff;border-radius:10px;padding:8px 12px;font-size:15px}
+main{padding:12px 12px calc(env(safe-area-inset-bottom) + 96px);max-width:1400px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--soft);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:16px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+/* Today card */
+.today{display:flex;gap:14px;align-items:center}
+.today .big{flex:none}
+.today .txt{flex:1;min-width:0}
+.today .txt b{display:block;font-size:17px}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;font-size:14px}
+.btn{border:0;border-radius:12px;padding:12px 16px;background:var(--accent);color:#fff;font-weight:600}
+.btn.secondary{background:#fff;color:var(--ink);border:1px solid var(--soft)}
+.btn.danger{background:#fff;color:var(--red);border:1px solid #e9b9bd}
+
+/* Chart */
+.scroller{overflow-x:auto;-webkit-overflow-scrolling:touch;border:2px solid var(--line);border-radius:4px;background:#fff}
+table.chart{border-collapse:collapse;table-layout:fixed}
+table.chart th,table.chart td{border:1px solid #9a958d;padding:0;text-align:center;vertical-align:middle}
+table.chart thead th{height:30px;font-size:13px;font-weight:600;background:#fff}
+table.chart th.lab{position:sticky;left:0;z-index:3;background:#faf8f4;width:74px;min-width:74px;font-size:11px;font-weight:500;color:#555;text-align:right;padding-right:6px;border-right:2px solid var(--line)}
+table.chart td.day{width:48px;min-width:48px}
+table.chart .wk{border-right:2px solid var(--line)}
+table.chart tbody.cyc{border-bottom:2px solid var(--line)}
+tr.r-stamp td{height:62px}
+tr.r-date td{height:22px;font-size:12px;font-family:"Bradley Hand","Segoe Print","Comic Sans MS",cursive}
+tr.r-desc td{height:46px;font-size:12px;line-height:1.15;font-family:"Bradley Hand","Segoe Print","Comic Sans MS",cursive;vertical-align:top;padding-top:3px}
+tr.r-desc .xtra{color:#333;font-weight:700}
+tr.r-date .appt{display:block;font:600 9px/1 -apple-system,sans-serif;color:var(--accent)}
+td.today-col{background:#fff6d6}
+td.tap{cursor:pointer}
+td.sum{width:96px;min-width:96px;font:13px/1.35 "Bradley Hand","Segoe Print","Comic Sans MS",cursive;color:#b0263a;text-align:left!important;padding:6px!important;cursor:pointer;vertical-align:top!important;border-left:2px solid var(--line)!important}
+td.sum .cur{color:var(--muted);font-family:-apple-system,sans-serif;font-size:11px}
+td.bse{font-size:9px}
+@media (max-width:600px){
+  table.chart th.lab{width:50px;min-width:50px;font-size:9px;padding-right:3px}
+  td.sum{width:84px;min-width:84px;font-size:12px}
+  table.chart td.day{width:40px;min-width:40px}
+  tr.r-stamp td{height:54px}
+  tr.r-desc td{font-size:11px}
+  tr.r-date td{font-size:10px;white-space:nowrap;letter-spacing:-.04em}
+  .stamp,.empty-stamp{width:32px;height:45px}
+  .stamp svg{width:25px;height:39px}
+}
+.stamp{width:38px;height:52px;margin:0 auto;border-radius:2px;position:relative;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 1px rgba(0,0,0,.18)}
+.stamp svg{width:30px;height:46px}
+.s-red{background:var(--red)}
+.s-green{background:var(--green)}
+.s-baby{background:#fff;border:1px solid #c9c4bb}
+.s-gbaby{background:var(--lgreen)}
+.stamp .mark{position:absolute;top:1px;left:3px;font:700 13px/1 "Bradley Hand","Segoe Print","Comic Sans MS",cursive;color:#111}
+.stamp .mark.p{color:#d0021b}
+.stamp .bse{position:absolute;bottom:-1px;left:0;right:0;font:700 8px/1 sans-serif;color:#111;background:rgba(255,255,255,.85)}
+.empty-stamp{width:38px;height:52px;margin:0 auto}
+.legend{font-size:13px;text-align:center;margin:10px 4px 0;color:#333}
+.legend-row{display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:center;margin-top:8px;font-size:12px;color:#444}
+.legend-row span{display:flex;align-items:center;gap:6px}
+.mini .stamp{width:20px;height:27px}
+.mini .stamp svg{width:16px;height:24px}
+
+/* Appointments */
+ul.appts{list-style:none;margin:0;padding:0}
+ul.appts li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #eee}
+ul.appts li:first-child{border-top:0}
+ul.appts li.past{opacity:.5}
+ul.appts .when{font-weight:600;min-width:120px}
+ul.appts .what{flex:1}
+ul.appts button{background:none;border:0;color:var(--accent);font-size:13px;padding:4px}
+
+/* Floating button */
+.fab{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:30;border:0;border-radius:28px;padding:16px 22px;
+  background:var(--accent);color:#fff;font-weight:700;font-size:17px;box-shadow:0 6px 20px rgba(122,59,105,.35)}
+
+/* Sheets */
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+.sheet-card{background:var(--paper);width:100%;max-width:640px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:0 16px calc(env(safe-area-inset-bottom) + 24px)}
+@media (min-width:700px){.sheet{align-items:center}.sheet-card{border-radius:18px;max-height:90vh}}
+.sheet-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px;background:var(--paper);border-bottom:1px solid var(--soft);margin-bottom:8px}
+.sheet-head h2{margin:0;font-size:17px}
+.sheet-head button{background:none;border:0;color:var(--accent);font-size:16px;padding:6px 2px}
+.sheet-head button.primary{font-weight:700}
+.sheet h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:18px 0 8px}
+.field{display:block;margin:8px 0}
+.field span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.field input,.field textarea,.field select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--soft);border-radius:10px;background:#fff}
+#f-text{font-size:20px;font-weight:600;letter-spacing:.03em}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.opts.wide{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.opt{background:#fff;border:1.5px solid var(--soft);border-radius:12px;padding:8px 6px;text-align:center;min-height:56px}
+.opt b{display:block;font-size:17px}
+.opt small{display:block;font-size:11px;color:var(--muted);line-height:1.2}
+.opt.on{border-color:var(--accent);background:#f6eaf3;box-shadow:inset 0 0 0 1px var(--accent)}
+.opt.peak small::after{content:" ★";color:#b07d00}
+.chk{display:flex;align-items:center;gap:10px;margin:14px 0;font-size:16px}
+.chk input{width:22px;height:22px}
+.preview{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--soft);border-radius:12px;padding:12px;margin-top:16px}
+.preview .why{font-size:14px}
+.help h4{margin:16px 0 6px}
+.help table{border-collapse:collapse;font-size:14px;width:100%}
+.help td{padding:4px 6px;border-top:1px solid #eee;vertical-align:top}
+.help td:first-child{font-weight:700;white-space:nowrap}
+.menu-list button{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--soft);border-radius:12px;padding:14px;margin:8px 0;font-size:16px}
+.menu-list button small{display:block;color:var(--muted);font-size:13px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;z-index:80;font-size:14px}
+
+@media print{
+  @page{size:landscape;margin:8mm}
+  header.top,.fab,#todayCard,#apptCard,.sheet,.noprint{display:none!important}
+  body,main{background:#fff;padding:0}
+  .card{border:0;padding:0}
+  .scroller{overflow:visible;border-width:1px}
+  table.chart{zoom:.62}
+  th.lab{position:static!important}
+  .stamp,.s-red,.s-green,.s-gbaby{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="baby" viewBox="0 0 40 60">
+    <g fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="20" cy="12" r="7.5"/>
+      <path d="M17.2 11.2h.01M22.8 11.2h.01" stroke-width="2.2"/>
+      <path d="M18 15.2q2 1.4 4 0"/>
+      <path d="M14.5 21.5q5.5-2.5 11 0l1.2 14q-6.7 2.8-13.4 0z"/>
+      <path d="M14.8 24q-4.6 4.8-2.6 10.2M25.2 24q4.6 4.8 2.6 10.2"/>
+      <path d="M16.5 36.5l-2.3 13.5M23.5 36.5l2.3 13.5"/>
+      <path d="M11.8 50.5h4.4M23.8 50.5h4.4"/>
+    </g>
+  </symbol>
+</svg>
+
+<header class="top">
+  <div><h1>My Chart</h1><div id="subtitle"></div></div>
+  <button class="iconbtn" id="menuBtn" aria-label="Menu">☰ Menu</button>
+</header>
+
+<main>
+  <section class="card" id="todayCard"></section>
+
+  <section class="card">
+    <div class="scroller" id="scroller"><table class="chart" id="chart"></table></div>
+    <p class="legend">Use these signs: <b>P</b> = Peak &nbsp;•&nbsp; <b>1, 2, 3</b> = Fertile days following Peak &nbsp;•&nbsp; <b>I</b> = Intercourse &nbsp;•&nbsp; <b>BSE</b> = Breast self-exam</p>
+    <div class="legend-row mini noprint">
+      <span><div class="stamp s-red"></div> Bleeding</span>
+      <span><div class="stamp s-green"></div> Dry (infertile)</span>
+      <span><div class="stamp s-baby"><svg><use href="#baby"/></svg></div> Mucus (fertile)</span>
+      <span><div class="stamp s-gbaby"><svg><use href="#baby"/></svg></div> Dry but fertile (count of 3)</span>
+    </div>
+    <p class="small muted noprint" style="text-align:center;margin:8px 0 0">Tap any day to add or change it. Tap the red numbers on the right to edit a cycle. Swipe the chart sideways, or turn the phone sideways to see more days.</p>
+  </section>
+
+  <section class="card" id="apptCard">
+    <h2>Appointments</h2>
+    <ul class="appts" id="apptList"></ul>
+    <button class="btn secondary" id="addApptBtn" style="margin-top:8px">+ Add appointment</button>
+  </section>
+</main>
+
+<button class="fab" id="fab">+ Chart today</button>
+
+<!-- Entry sheet -->
+<div class="sheet hidden" id="entrySheet">
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <button id="e-cancel">Cancel</button>
+      <h2 id="e-title">Chart a day</h2>
+      <button class="primary" id="e-save">Save</button>
+    </div>
+    <label class="field"><span>Date</span><input type="date" id="f-date"></label>
+    <label class="field"><span>Type or dictate it (tap 🎤 on the keyboard)</span>
+      <input id="f-text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. 10KL x2 · M 0AD · 4x1 I"></label>
+    <p class="small muted" style="margin:0">Or tap the buttons below. Both stay in sync.</p>
+
+    <h3>Bleeding</h3>
+    <div class="opts" id="o-bleed"></div>
+    <h3>Discharge</h3>
+    <div class="opts" id="o-mucus"></div>
+    <h3>Color / consistency <span style="text-transform:none">(pick all that apply)</span></h3>
+    <div class="opts" id="o-colors"></div>
+    <h3>How often was the most fertile sign seen?</h3>
+    <div class="opts" id="o-freq"></div>
+    <h3>Other</h3>
+    <div class="opts" id="o-other"></div>
+    <label class="field"><span>Note (optional)</span><input id="f-note" autocomplete="off"></label>
+    <label class="chk"><input type="checkbox" id="f-new"> <span>Day 1 of a new cycle <small class="muted" id="f-new-hint"></small></span></label>
+
+    <div class="preview" id="e-preview"></div>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn" id="e-save2" style="flex:1">Save</button>
+      <button class="btn danger" id="e-delete">Delete day</button>
+    </div>
+  </div>
+</div>
+
+<!-- Generic sheet (menu, help, cycle, appointment) -->
+<div class="sheet hidden" id="genSheet">
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <button id="g-close">Close</button>
+      <h2 id="g-title"></h2>
+      <button class="primary" id="g-ok"></button>
+    </div>
+    <div id="g-body"></div>
+  </div>
+</div>
+<input type="file" id="importFile" accept="application/json,.json" class="hidden">
+
+<script>
+'use strict';
+/* ---------------- Storage ---------------- */
+const KEY = 'fcs-chart-v1';
+const blank = () => ({ version: 1, entries: {}, cycleMeta: {}, appts: [], settings: { postPeakMucus: 'white' } });
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && s.entries) { const b = blank(); return { ...b, ...s, settings: { ...b.settings, ...(s.settings || {}) } }; }
+  } catch (e) {}
+  return blank();
+}
+let S = load();
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+/* ---------------- Dates ---------------- */
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const toDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const addDays = (s, n) => { const d = toDate(s); d.setDate(d.getDate() + n); return iso(d); };
+const daysBetween = (a, b) => Math.round((toDate(b) - toDate(a)) / 864e5);
+const todayISO = () => iso(new Date());
+// Charting happens at the end of the day: until 4 AM, "today" still means yesterday.
+const chartDayISO = () => { const d = new Date(); if (d.getHours() < 4) d.setDate(d.getDate() - 1); return iso(d); };
+const shortDate = s => { const d = toDate(s); return `${d.getMonth() + 1}-${d.getDate()}`; };
+const longDate = s => toDate(s).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------------- Recording system (from the chart card) ---------------- */
+const BLEEDS = [['H', 'Heavy flow'], ['M', 'Moderate flow'], ['L', 'Light flow'], ['VL', 'Very light (spotting)'], ['B', 'Brown / black bleeding']];
+const MUCUS = [['0', 'Dry'], ['2', 'Damp, no lubrication'], ['2W', 'Wet, no lubrication'], ['4', 'Shiny, no lubrication'],
+  ['6', 'Sticky (¼ in)'], ['8', 'Tacky (½–¾ in)'], ['10', 'Stretchy (1 in +)'],
+  ['10DL', 'Damp with lubrication'], ['10SL', 'Shiny with lubrication'], ['10WL', 'Wet with lubrication']];
+const COLORS = [['B', 'Brown / black'], ['C', 'Cloudy (white)'], ['C/K', 'Cloudy / clear'], ['G', 'Gummy (gluey)'], ['K', 'Clear'],
+  ['L', 'Lubricative'], ['P', 'Pasty (creamy)'], ['R', 'Red'], ['Y', 'Yellow']];
+const FREQ = [['X1', 'Seen once'], ['X2', 'Seen twice'], ['X3', 'Seen 3 times'], ['AD', 'All day']];
+const MUCUS_NUMS = ['6', '8', '10', '10DL', '10SL', '10WL'];
+const LUB = ['10DL', '10SL', '10WL'];
+
+const isBleed = e => !!(e && e.bleed);
+const isMucus = e => !!(e && (MUCUS_NUMS.includes(e.mucus) || (e.colors && e.colors.length)));
+// Peak-type = clear, stretchy or lubricative
+const isPeakType = e => isMucus(e) && (e.mucus === '10' || LUB.includes(e.mucus) || (e.colors || []).some(c => c === 'K' || c === 'C/K' || c === 'L'));
+
+function mucusText(e) {
+  const m = (e.mucus || '') + (e.colors || []).join('');
+  const f = e.freq ? (e.freq === 'AD' ? 'AD' : e.freq.toLowerCase()) : '';
+  if (!m) return f;
+  return f ? (f === 'AD' ? m + (/\d$/.test(m) ? '' : ' ') + 'AD' : m + ' ' + f) : m;
+}
+function extrasText(e) { return [e.intercourse ? 'I' : '', e.pain || '', e.bse ? 'BSE' : ''].filter(Boolean).join(' '); }
+function toText(e) { return [e.bleed || '', mucusText(e), extrasText(e)].filter(Boolean).join(' '); }
+
+/* Parse what she types or dictates, e.g. "10KL x2", "M 0AD", "very light, shiny once, intercourse" */
+const WORDS = [
+  ['DAMP WITH LUBRICATION', '10DL'], ['SHINY WITH LUBRICATION', '10SL'], ['WET WITH LUBRICATION', '10WL'],
+  ['CLOUDY CLEAR', 'C/K'], ['VERY LIGHT', 'VL'], ['SPOTTING', 'VL'], ['HEAVY', 'H'], ['MODERATE', 'M'], ['MEDIUM', 'M'],
+  ['ALL DAY', 'AD'], ['THREE TIMES', 'X3'], ['3 TIMES', 'X3'], ['TWO TIMES', 'X2'], ['2 TIMES', 'X2'], ['TWICE', 'X2'],
+  ['ONE TIME', 'X1'], ['1 TIME', 'X1'], ['ONCE', 'X1'], ['INTERCOURSE', 'I'], ['BREAST EXAM', 'BSE'],
+  ['DRY', '0'], ['DAMP', '2'], ['WET', '2W'], ['SHINY', '4'], ['STICKY', '6'], ['TACKY', '8'], ['STRETCHY', '10'],
+  ['CLEAR', 'K'], ['CLOUDY', 'C'], ['WHITE', 'C'], ['GUMMY', 'G'], ['GLUEY', 'G'], ['PASTY', 'P'], ['CREAMY', 'P'],
+  ['YELLOW', 'Y'], ['LUBRICATIVE', 'L'], ['RED', 'R'], ['BROWN', 'B'], ['LIGHT', 'L'],
+  ['ZERO', '0'], ['TWO', '2'], ['FOUR', '4'], ['SIX', '6'], ['EIGHT', '8'], ['TEN', '10'], ['THREE', '3'], ['ONE', '1'],
+  ['TIMES', 'X'], ['×', 'X']
+];
+const COLOR_RE = '(?:C\\/K|[BCGKLPRY])';
+function splitColors(str) {
+  const out = []; let i = 0;
+  while (i < str.length) { if (str.startsWith('C/K', i)) { out.push('C/K'); i += 3; } else { out.push(str[i]); i++; } }
+  return [...new Set(out)];
+}
+function parseText(txt) {
+  const r = { bleed: '', mucus: '', colors: [], freq: '', intercourse: false, bse: false, pain: '' };
+  let s = ' ' + String(txt).toUpperCase().replace(/[.,;:!?]/g, ' ') + ' ';
+  for (const [w, rep] of WORDS) {
+    const re = new RegExp('(^|[^A-Z0-9/])' + w.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '(?=$|[^A-Z0-9/])', 'g');
+    s = s.replace(re, '$1 ' + rep + ' ');
+  }
+  s = s.replace(/\bX\s+([123])\b/g, 'X$1')
+       .replace(/\b10\s+(DL|SL|WL)\b/g, '10$1')
+       .replace(/\b2\s+W\b/g, '2W')
+       .replace(new RegExp('\\b(10DL|10SL|10WL|10|2W|0|2|4|6|8)((?:\\s+' + COLOR_RE + ')+)(?=\\s|$)', 'g'), (m, n, rest) => n + rest.replace(/\s+/g, ''));
+  const toks = s.trim().split(/\s+/).filter(Boolean);
+  toks.forEach((t, i) => {
+    let m;
+    if (i === 0 && /^(H|M|L|VL|B)$/.test(t)) { r.bleed = t; return; }
+    if (/^(H|M|VL)$/.test(t) && !r.bleed) { r.bleed = t; return; }
+    if (t === 'I') { r.intercourse = true; return; }
+    if (t === 'BSE') { r.bse = true; return; }
+    if (/^(AP|RAP|LAP)$/.test(t)) { r.pain = t; return; }
+    if (t === 'AD') { r.freq = 'AD'; return; }
+    if ((m = t.match(/^X([123])$/))) { r.freq = 'X' + m[1]; return; }
+    if ((m = t.match(new RegExp('^(10DL|10SL|10WL|10|2W|0|2|4|6|8)(' + COLOR_RE + '*)(AD|X[123])?$')))) {
+      r.mucus = m[1]; r.colors = splitColors(m[2]); if (m[3]) r.freq = m[3]; return;
+    }
+    if ((m = t.match(new RegExp('^(' + COLOR_RE + '+)$'))) && r.mucus) { r.colors = [...new Set([...r.colors, ...splitColors(m[1])])]; return; }
+    if (/^(L|B)$/.test(t) && !r.bleed) { r.bleed = t; return; }
+  });
+  return r;
+}
+
+/* ---------------- Cycles & stamp rules ---------------- */
+function buildCycles(entries) {
+  const dates = Object.keys(entries).sort();
+  if (!dates.length) return [];
+  const starts = dates.filter(d => entries[d].newCycle);
+  if (!starts.length || starts[0] > dates[0]) starts.unshift(dates[0]);
+  const today = todayISO();
+  return starts.map((start, i) => {
+    const next = starts[i + 1] || null;
+    let end;
+    if (next) end = addDays(next, -1);
+    else {
+      end = dates[dates.length - 1];
+      if (today > end && daysBetween(start, today) < 60) end = today;
+    }
+    const len = daysBetween(start, end) + 1;
+    const days = [null];
+    for (let k = 0; k < len; k++) { const date = addDays(start, k); days.push({ date, e: entries[date] || null }); }
+    const meta = S.cycleMeta[start] || {};
+    const r = computeCycle(days, meta.peakOverride ? Number(meta.peakOverride) : null, !next);
+    const length = next ? daysBetween(start, next) : null;
+    return { n: i + 1, start, next, days, meta, length, ...r, ppp: length && r.peak ? length - r.peak : null };
+  });
+}
+
+const PRI = { peak: 3, bleed: 2, mucus: 1 };
+const ACT = { peak: 'peak-type mucus', bleed: 'bleeding', mucus: '3 or more days of mucus' };
+function computeCycle(days, override, isCurrent) {
+  const N = days.length - 1;
+  const E = d => (d >= 1 && d <= N && days[d]) ? days[d].e : null;
+
+  // Menstrual flow = the run of bleeding days starting on day 1
+  let mensesEnd = 0;
+  for (let d = 1; d <= N; d++) { if (isBleed(E(d))) mensesEnd = d; else break; }
+
+  // A "peak candidate" is a peak-type day whose next recorded day is NOT peak-type.
+  const nextRec = d => { for (let k = d + 1; k <= N; k++) if (E(k)) return k; return null; };
+  const local = [];
+  for (let d = mensesEnd + 1; d <= N; d++) {
+    if (isPeakType(E(d))) { const n = nextRec(d); if (n && !isPeakType(E(n))) local.push(d); }
+  }
+  // A candidate is "established" once its 3 following days have passed with no peak-type mucus.
+  let lastRec = 0; for (let d = 1; d <= N; d++) if (E(d)) lastRec = d;
+  const established = local.filter(p => p + 3 <= lastRec && [1, 2, 3].every(k => !isPeakType(E(p + k))));
+  const lastEst = established.length ? established[established.length - 1] : null;
+  const trailing = local.length ? local[local.length - 1] : null;
+  // Peak = last day of peak-type mucus. In the current cycle a newer candidate is the provisional Peak;
+  // in a finished cycle, peak-type mucus right before the next period doesn't move the Peak.
+  let peak = lastEst;
+  if (isCurrent && trailing && trailing !== lastEst && trailing + 3 > lastRec) peak = trailing;
+  if (override && override <= N) peak = override;
+
+  // Write P / 1-2-3 on the Peak, and on earlier candidates whose count of 3 finished without peak-type mucus returning
+  const labeled = new Set(established.filter(p => !peak || p <= peak));
+  if (peak) labeled.add(peak);
+
+  // Count-of-3 triggers (Instructions D4, D5, D6)
+  const trig = local.filter(p => !peak || p <= peak).map(p => ({ day: p, kind: 'peak', label: labeled.has(p) }));
+  if (peak && !local.includes(peak)) trig.push({ day: peak, kind: 'peak', label: true });
+  const postPeak = peak ? peak + 4 : Infinity;               // first day after Peak + 3
+  for (let d = mensesEnd + 1; d <= N; d++) if (isBleed(E(d))) trig.push({ day: d, kind: 'bleed' });
+  // D4: 3 or more days in a row of NON-peak mucus before Peak
+  let run = 0;
+  for (let d = mensesEnd + 1; d <= N + 1; d++) {
+    const e = d <= N ? E(d) : null;
+    if (e && isMucus(e) && !isPeakType(e) && !isBleed(e)) run++;
+    else { if (run >= 3 && (!peak || d - 1 < peak)) trig.push({ day: d - 1, kind: 'mucus' }); run = 0; }
+  }
+
+  const stamps = [null];
+  for (let d = 1; d <= N; d++) {
+    const e = E(d);
+    const act = trig.filter(t => t.day < d && d <= t.day + 3).sort((a, b) => PRI[b.kind] - PRI[a.kind] || b.day - a.day)[0];
+    let stamp = null, why = '', num = null, isP = false;
+    if (e) {
+      if (d <= mensesEnd) { stamp = 'red'; why = 'Menstrual flow.'; }
+      else if (isBleed(e)) { stamp = 'red'; why = 'Bleeding outside the period. The next 3 days count as fertile.'; }
+      else if (isMucus(e)) {
+        stamp = 'baby';
+        if (isPeakType(e) && d >= postPeak) why = 'Peak-type mucus after Peak + 3. If it keeps coming back, mention it to your practitioner (possible "double Peak").';
+        else if (isPeakType(e)) why = 'Peak-type mucus (clear, stretchy or lubricative): fertile.';
+        else if (d >= postPeak) {
+          if (S.settings.postPeakMucus === 'green') { stamp = 'green'; why = 'Non-peak mucus after Peak + 3 (your setting: green).'; }
+          else why = 'Non-peak mucus after Peak + 3: white baby, no count of 3 after it.';
+        } else why = 'Mucus present: fertile.';
+      }
+      else if (act) { stamp = 'gbaby'; why = `Dry, but still fertile: day ${d - act.day} of the count of 3 after ${ACT[act.kind]}.`; }
+      else { stamp = 'green'; why = d >= postPeak ? 'Dry, after Peak: infertile.' : 'Dry: infertile.'; }
+      if (labeled.has(d) && stamp !== 'red') { isP = true; why += d === peak ? ' This is the Peak day (last day of peak-type mucus).' : ' Earlier Peak (mucus dried up for 3 days, then came back).'; }
+      else if (act && act.kind === 'peak' && act.label) num = d - act.day;
+    }
+    stamps.push({ stamp, why, num, isP });
+  }
+  const provisional = !!(peak && !override && [1, 2, 3].some(k => !E(peak + k)));
+  return { stamps, peak, provisional, mensesEnd };
+}
+
+function findDay(cycles, date) {
+  for (const c of cycles) { const k = daysBetween(c.start, date) + 1; if (k >= 1 && k < c.days.length) return { c, k }; }
+  return null;
+}
+
+/* ---------------- Rendering ---------------- */
+function stampHTML(st, cycleDay) {
+  if (!st || !st.stamp) return '<div class="empty-stamp"></div>';
+  const baby = (st.stamp === 'baby' || st.stamp === 'gbaby') ? '<svg><use href="#baby"/></svg>' : '';
+  const mark = st.isP ? '<span class="mark p">P</span>' : (st.num ? `<span class="mark">${st.num}</span>` : '');
+  const bse = cycleDay === 7 ? '<span class="bse">BSE</span>' : '';
+  return `<div class="stamp s-${st.stamp}">${baby}${mark}${bse}</div>`;
+}
+
+let CYCLES = [];
+function render() {
+  CYCLES = buildCycles(S.entries);
+  renderChart(); renderToday(); renderAppts();
+  const cur = CYCLES[CYCLES.length - 1];
+  const f = cur && findDay([cur], chartDayISO());
+  $('#subtitle').textContent = f ? `Cycle ${cur.n} · Day ${f.k}` : 'Fertility chart';
+}
+const $ = s => document.querySelector(s);
+
+function renderChart() {
+  const tbl = $('#chart');
+  const maxLen = Math.max(35, ...CYCLES.map(c => c.days.length - 1));
+  const today = chartDayISO();
+  const apptByDate = {};
+  S.appts.forEach(a => { (apptByDate[a.date] = apptByDate[a.date] || []).push(a); });
+  let h = '<thead><tr><th class="lab"></th>';
+  for (let d = 1; d <= maxLen; d++) h += `<th class="day${d % 7 === 0 ? ' wk' : ''}">${d}</th>`;
+  h += '<th class="sum" style="color:#333;font-family:inherit">Cycle</th></tr></thead>';
+  if (!CYCLES.length) {
+    h += `<tbody class="cyc"><tr class="r-stamp"><th class="lab">Stamp</th><td colspan="${maxLen + 1}" style="text-align:left;padding:12px" class="muted">No days charted yet. Tap <b>+ Chart today</b> to start. If her period started on an earlier day, pick that date and tick "Day 1 of a new cycle".</td></tr></tbody>`;
+  }
+  CYCLES.forEach(c => {
+    const isCur = !c.next;
+    let rs = '<tr class="r-stamp"><th class="lab">Stamp</th>', rd = '<tr class="r-date"><th class="lab">Date</th>', rx = '<tr class="r-desc"><th class="lab">Description</th>';
+    for (let d = 1; d <= maxLen; d++) {
+      const wk = d % 7 === 0 ? ' wk' : '';
+      if (d < c.days.length) {
+        const { date, e } = c.days[d];
+        const tcls = date === today ? ' today-col' : '';
+        const at = `data-date="${date}"`;
+        rs += `<td class="day tap${wk}${tcls}" ${at}>${stampHTML(c.stamps[d], d)}</td>`;
+        const ap = (apptByDate[date] || []).map(a => `<span class="appt">${esc(a.time ? fmtTime(a.time) : 'appt')}</span>`).join('');
+        rd += `<td class="day tap${wk}${tcls}" ${at}>${shortDate(date)}${ap}</td>`;
+        let desc = '';
+        if (e) {
+          desc = [e.bleed, mucusText(e)].filter(Boolean).map(esc).join('<br>');
+          const x = extrasText(e);
+          if (x) desc += `<div class="xtra">${esc(x)}</div>`;
+        }
+        rx += `<td class="day tap${wk}${tcls}" ${at}>${desc}</td>`;
+      } else {
+        const bse = d === 7 ? ' bse' : '';
+        rs += `<td class="day${wk}${bse}">${d === 7 ? '<span class="muted">BSE</span>' : ''}</td>`; rd += `<td class="day${wk}"></td>`; rx += `<td class="day${wk}"></td>`;
+      }
+    }
+    const peakTxt = c.peak ? (c.provisional && isCur ? `${c.peak}?` : c.peak) : '';
+    const sum = `<td class="sum" rowspan="3" data-cycle="${c.start}">
+      Cycle: ${c.length ?? ''}<br>Peak: ${peakTxt}<br>PPP: ${c.ppp ?? ''}<br>MCS: ${esc(c.meta.mcs || '')}
+      ${isCur ? '<div class="cur">current cycle</div>' : ''}</td>`;
+    rs += sum + '</tr>'; rd += '</tr>'; rx += '</tr>';
+    h += `<tbody class="cyc">${rs}${rd}${rx}</tbody>`;
+  });
+  tbl.innerHTML = h;
+}
+
+function fmtTime(t) {
+  const [hh, mm] = t.split(':').map(Number);
+  const ap = hh >= 12 ? 'pm' : 'am'; const h12 = ((hh + 11) % 12) + 1;
+  return mm ? `${h12}:${pad(mm)}${ap}` : `${h12}${ap}`;
+}
+
+function renderToday() {
+  const t = chartDayISO();
+  const f = findDay(CYCLES, t);
+  const e = S.entries[t];
+  const box = $('#todayCard');
+  let html;
+  if (e && f) {
+    const st = f.c.stamps[f.k];
+    html = `<div class="today"><div class="big">${stampHTML(st, 0)}</div>
+      <div class="txt"><b>Tonight: ${esc(toText(e))}</b><div class="small">${esc(st.why)}</div>
+      <button class="linkbtn" data-open="${t}">Change today</button></div></div>`;
+  } else {
+    html = `<div class="today"><div class="big"><div class="stamp s-baby" style="opacity:.25"><svg><use href="#baby"/></svg></div></div>
+      <div class="txt"><b>${longDate(t)}: not charted yet</b>
+      <div class="small muted">Chart at the end of the day: record the most fertile sign you saw.</div>
+      <button class="btn" data-open="${t}" style="margin-top:8px">Chart today</button></div></div>`;
+  }
+  const y = addDays(t, -1);
+  const dates = Object.keys(S.entries).sort();
+  if (dates.length && dates[0] <= y && !S.entries[y]) html += `<p class="small" style="margin:10px 0 0">Yesterday (${longDate(y)}) is blank. <button class="linkbtn" data-open="${y}">Add it</button></p>`;
+  const nxt = S.appts.filter(a => a.date >= todayISO()).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
+  if (nxt) html += `<p class="small" style="margin:8px 0 0">📅 Next appointment: <b>${longDate(nxt.date)}${nxt.time ? ' at ' + fmtTime(nxt.time) : ''}</b> ${esc(nxt.what || '')}</p>`;
+  box.innerHTML = html;
+}
+
+function renderAppts() {
+  const list = [...S.appts].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const today = todayISO();
+  $('#apptList').innerHTML = list.length ? list.map(a => `<li class="${a.date < today ? 'past' : ''}">
+      <span class="when">${longDate(a.date)}${a.time ? '<br><span class="small muted">' + fmtTime(a.time) + '</span>' : ''}</span>
+      <span class="what">${esc(a.what || 'Appointment')}</span>
+      <button data-ics="${a.id}">Add to Calendar</button><button data-del-appt="${a.id}">Remove</button></li>`).join('')
+    : '<li class="muted small">No appointments yet. Add follow-ups so they show on the chart.</li>';
+}
+
+/* ---------------- Entry sheet ---------------- */
+let draft = null, draftDate = null, newTouched = false;
+const emptyDraft = () => ({ bleed: '', mucus: '', colors: [], freq: '', intercourse: false, bse: false, pain: '', note: '', newCycle: false });
+
+function optBtn(code, label, on, extraCls = '') { return `<button type="button" class="opt ${on ? 'on' : ''} ${extraCls}" data-code="${esc(code)}"><b>${esc(code)}</b><small>${esc(label)}</small></button>`; }
+function renderOpts() {
+  $('#o-bleed').innerHTML = BLEEDS.map(([c, l]) => optBtn(c, l, draft.bleed === c)).join('');
+  $('#o-mucus').innerHTML = MUCUS.map(([c, l]) => optBtn(c, l, draft.mucus === c, (c === '10' || LUB.includes(c)) ? 'peak' : '')).join('');
+  $('#o-colors').innerHTML = COLORS.map(([c, l]) => optBtn(c, l, draft.colors.includes(c), ['K', 'C/K', 'L'].includes(c) ? 'peak' : '')).join('');
+  $('#o-freq').innerHTML = FREQ.map(([c, l]) => optBtn(c, l, draft.freq === c)).join('');
+  $('#o-other').innerHTML = [optBtn('I', 'Intercourse', draft.intercourse), optBtn('BSE', 'Breast self-exam', draft.bse),
+    optBtn('AP', 'Abdominal pain', draft.pain === 'AP'), optBtn('RAP', 'Right abd. pain', draft.pain === 'RAP'), optBtn('LAP', 'Left abd. pain', draft.pain === 'LAP')].join('');
+}
+
+function suggestNewCycle(date, d) {
+  if (!['H', 'M', 'L'].includes(d.bleed)) return false;
+  const prev = S.entries[addDays(date, -1)];
+  if (prev && isBleed(prev)) return false;
+  const others = { ...S.entries }; delete others[date];
+  const cyc = buildCycles(others);
+  if (!cyc.length) return true;
+  const f = findDay(cyc, date);
+  if (!f) return date > cyc[cyc.length - 1].start;
+  return f.k >= 10;
+}
+
+function updatePreview() {
+  if (!newTouched) {
+    const existing = S.entries[draftDate];
+    draft.newCycle = existing && existing.newCycle && isBleed(draft) ? true : suggestNewCycle(draftDate, draft);
+  }
+  $('#f-new').checked = !!draft.newCycle;
+  $('#f-new-hint').textContent = draft.newCycle && !newTouched ? '(ticked for you: flow started after dry days)' : '';
+  const has = draft.bleed || draft.mucus || draft.colors.length;
+  const box = $('#e-preview');
+  if (!has) { box.innerHTML = '<div class="empty-stamp" style="border:2px dashed #ccc;border-radius:4px"></div><div class="why muted">Pick bleeding or a discharge observation to see the sticker.</div>'; return; }
+  const tmp = { ...S.entries, [draftDate]: cleanDraft() };
+  const f = findDay(buildCycles(tmp), draftDate);
+  const st = f ? f.c.stamps[f.k] : null;
+  box.innerHTML = `<div>${stampHTML(st, 0)}</div><div class="why"><b>Sticker: ${stName(st)}</b><br>${esc(st ? st.why : '')}${f ? `<div class="small muted">Cycle ${f.c.n}, day ${f.k}</div>` : ''}</div>`;
+}
+const stName = st => !st || !st.stamp ? '' : ({ red: 'Red', green: 'Green', baby: 'White baby', gbaby: 'Green baby' }[st.stamp] + (st.isP ? ' with P' : st.num ? ` with ${st.num}` : ''));
+
+function cleanDraft() {
+  const d = { ...draft, colors: [...draft.colors], note: $('#f-note').value.trim() };
+  Object.keys(d).forEach(k => { if (d[k] === '' || d[k] === false || (Array.isArray(d[k]) && !d[k].length)) delete d[k]; });
+  if (!d.colors) d.colors = [];
+  return d;
+}
+
+function openEntry(date) {
+  draftDate = date || chartDayISO();
+  const ex = S.entries[draftDate];
+  draft = { ...emptyDraft(), ...(ex ? JSON.parse(JSON.stringify(ex)) : {}) };
+  draft.colors = draft.colors || [];
+  newTouched = !!ex;
+  $('#f-date').value = draftDate;
+  $('#f-text').value = ex ? toText(ex) : '';
+  $('#f-note').value = draft.note || '';
+  $('#e-title').textContent = ex ? 'Edit day' : 'Chart a day';
+  $('#e-delete').classList.toggle('hidden', !ex);
+  renderOpts(); updatePreview();
+  $('#entrySheet').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+function closeSheet(id) { $(id).classList.add('hidden'); document.body.style.overflow = ''; }
+
+function saveEntry() {
+  if (!draft.bleed && !draft.mucus && !draft.colors.length) { alert('Pick a bleeding amount or a discharge observation first (for a dry day, pick 0).'); return; }
+  const d = cleanDraft();
+  if (draft.newCycle) d.newCycle = true; else delete d.newCycle;
+  S.entries[draftDate] = d;
+  save(); closeSheet('#entrySheet'); render(); toast('Saved');
+}
+
+/* ---------------- Generic sheet ---------------- */
+let gOk = null;
+function openGen(title, body, okLabel, onOk) {
+  $('#g-title').textContent = title; $('#g-body').innerHTML = body;
+  $('#g-ok').textContent = okLabel || ''; $('#g-ok').classList.toggle('hidden', !okLabel); gOk = onOk || null;
+  $('#genSheet').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+}
+
+function openCycle(start) {
+  const c = CYCLES.find(x => x.start === start); if (!c) return;
+  const N = c.days.length - 1;
+  let opts = `<option value="">Automatic${c.peak && !c.meta.peakOverride ? ' (day ' + c.peak + ')' : ''}</option>`;
+  for (let d = 1; d <= N; d++) opts += `<option value="${d}" ${String(c.meta.peakOverride) === String(d) ? 'selected' : ''}>Day ${d} (${shortDate(c.days[d].date)})</option>`;
+  openGen(`Cycle ${c.n}`, `
+    <p class="small muted">Started ${longDate(c.start)}${c.length ? ` · ${c.length} days` : ' · in progress'}${c.peak ? ` · Peak day ${c.peak}` : ''}${c.ppp ? ` · Post-Peak phase ${c.ppp} days` : ''}</p>
+    <label class="field"><span>MCS (Mucus Cycle Score, from your practitioner)</span><input id="c-mcs" value="${esc(c.meta.mcs || '')}" inputmode="decimal"></label>
+    <label class="field"><span>Peak day</span><select id="c-peak">${opts}</select></label>
+    <p class="small muted">Leave Peak on Automatic unless your practitioner tells you a different day.</p>
+    <label class="field"><span>Notes for this cycle</span><textarea id="c-notes" rows="3">${esc(c.meta.notes || '')}</textarea></label>`, 'Save', () => {
+    S.cycleMeta[start] = { mcs: $('#c-mcs').value.trim(), peakOverride: $('#c-peak').value || null, notes: $('#c-notes').value.trim() };
+    save(); render(); return true;
+  });
+}
+
+function openAppt() {
+  openGen('Add appointment', `
+    <label class="field"><span>Date</span><input type="date" id="a-date" value="${todayISO()}"></label>
+    <label class="field"><span>Time</span><input type="time" id="a-time" value="15:00"></label>
+    <label class="field"><span>What</span><input id="a-what" placeholder="e.g. FertilityCare follow-up, CT, PT"></label>`, 'Add', () => {
+    const date = $('#a-date').value; if (!date) { alert('Pick a date'); return false; }
+    S.appts.push({ id: Date.now().toString(36), date, time: $('#a-time').value, what: $('#a-what').value.trim() });
+    save(); render(); toast('Appointment added'); return true;
+  });
+}
+
+function openMenu() {
+  openGen('Menu', `<div class="menu-list">
+    <button data-m="help">📖 Stamp guide &amp; rules<small>How the app picks each sticker</small></button>
+    <button data-m="settings">⚙️ Settings</button>
+    <button data-m="reminder">⏰ Nightly charting reminder<small>Adds a daily 9 PM reminder to the iPhone Calendar</small></button>
+    <button data-m="export">💾 Back up my chart<small>Save a copy to Files, iCloud Drive or email</small></button>
+    <button data-m="import">📂 Restore from a backup</button>
+    <button data-m="print">🖨️ Print / save chart as PDF<small>To bring to follow-ups</small></button>
+    <button data-m="erase" style="color:var(--red)">🗑️ Erase everything</button>
+  </div>
+  <p class="small muted">Your chart is stored only on this phone, in this app. Nothing is sent anywhere. Make a backup now and then.</p>`);
+}
+
+function openSettings() {
+  const v = S.settings.postPeakMucus;
+  openGen('Settings', `
+    <h3>Non-peak mucus after Peak + 3</h3>
+    <label class="chk"><input type="radio" name="ppm" value="white" ${v === 'white' ? 'checked' : ''}> White baby (matches your paper chart)</label>
+    <label class="chk"><input type="radio" name="ppm" value="green" ${v === 'green' ? 'checked' : ''}> Green stamp</label>
+    <p class="small muted">Ask your FertilityCare practitioner if you're unsure.</p>`, 'Save', () => {
+    S.settings.postPeakMucus = document.querySelector('input[name=ppm]:checked').value; save(); render(); return true;
+  });
+}
+
+function openHelp() {
+  const st = (k, mark) => `<span class="mini" style="display:inline-block;vertical-align:middle">${stampHTML({ stamp: k, isP: mark === 'P', num: mark && mark !== 'P' ? mark : null }, 0)}</span>`;
+  openGen('Stamp guide', `<div class="help">
+    <h4>The stickers</h4>
+    <table>
+      <tr><td>${st('red')}</td><td><b>Red:</b> menstrual flow, or any bleeding.</td></tr>
+      <tr><td>${st('green')}</td><td><b>Green:</b> dry day (0, 2, 2W, 4) and not in a count of 3. Infertile.</td></tr>
+      <tr><td>${st('baby')}</td><td><b>White baby:</b> mucus present (6, 8, 10, 10DL/SL/WL, or any color letter). Fertile.</td></tr>
+      <tr><td>${st('gbaby')}</td><td><b>Green baby:</b> dry, but still fertile because it's in a count of 3.</td></tr>
+      <tr><td>${st('baby', 'P')}</td><td><b>P = Peak:</b> the <i>last</i> day of clear, stretchy or lubricative mucus. Only known the next day, once the mucus changes.</td></tr>
+      <tr><td>${st('gbaby', '1')}</td><td><b>1, 2, 3:</b> the three fertile days after Peak.</td></tr>
+    </table>
+    <h4>How the app decides</h4>
+    <ul class="small">
+      <li>Bleeding that starts on day 1 is the period: red stickers until the first day without bleeding.</li>
+      <li><b>Peak-type mucus</b> means clear (K), cloudy/clear (C/K), stretchy (10) or lubricative (L, 10DL, 10SL, 10WL).</li>
+      <li>After <b>any</b> day of peak-type mucus, the next 3 days are fertile (D5). Dry days in that count get green babies.</li>
+      <li>After <b>3 or more days</b> of non-peak mucus before Peak, the next 3 days are fertile (D4).</li>
+      <li>After <b>unusual bleeding</b> (outside the period), the next 3 days are fertile (D6).</li>
+      <li>If peak-type mucus comes back, Peak moves to the new last day ("double Peak"). A Peak shown as "21?" is provisional until 3 more days are charted.</li>
+      <li>After Peak + 3, non-peak mucus gets a white baby but doesn't start a new count. You can change this in Settings.</li>
+      <li>When in doubt, consider yourself at peak fertility and count 3 (H).</li>
+    </ul>
+    <h4>Recording codes</h4>
+    <table class="small">
+      <tr><td>H M L VL B</td><td>Heavy, moderate, light, very light (spotting), brown/black bleeding</td></tr>
+      <tr><td>0 · 2 · 2W · 4</td><td>Dry · damp · wet · shiny (no lubrication)</td></tr>
+      <tr><td>6 · 8 · 10</td><td>Sticky (¼ in) · tacky (½–¾ in) · stretchy (1 in +)</td></tr>
+      <tr><td>10DL · 10SL · 10WL</td><td>Damp / shiny / wet with lubrication</td></tr>
+      <tr><td>B C C/K G K L P R Y</td><td>Brown, cloudy, cloudy/clear, gummy, clear, lubricative, pasty, red, yellow</td></tr>
+      <tr><td>X1 X2 X3 AD</td><td>Seen once, twice, three times, all day</td></tr>
+    </table>
+    <p class="small muted">This app follows the rules printed on your chart card. Your FertilityCare practitioner's instructions always come first. This app doesn't do yellow stamps; ask your practitioner if you're given yellow-stamp instructions.</p>
+  </div>`);
+}
+
+/* ---------------- Calendar (.ics) ---------------- */
+function icsDownload(name, ics) {
+  const blob = new Blob([ics], { type: 'text/calendar' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+const icsStamp = () => new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+function apptICS(a) {
+  const d = a.date.replace(/-/g, ''); const t = (a.time || '09:00').replace(':', '') + '00';
+  const endH = String(Math.min(23, Number(t.slice(0, 2)) + 1)).padStart(2, '0');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MyChart//EN', 'BEGIN:VEVENT', `UID:${a.id}@mychart`, `DTSTAMP:${icsStamp()}`,
+    `DTSTART:${d}T${t}`, `DTEND:${d}T${endH}${t.slice(2)}`, `SUMMARY:${(a.what || 'Appointment').replace(/[,;\\]/g, ' ')}`, 'DESCRIPTION:Bring your chart',
+    'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', 'DESCRIPTION:Appointment', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+}
+function reminderICS() {
+  const d = todayISO().replace(/-/g, '');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MyChart//EN', 'BEGIN:VEVENT', `UID:nightly-${Date.now()}@mychart`, `DTSTAMP:${icsStamp()}`,
+    `DTSTART:${d}T210000`, `DTEND:${d}T211000`, 'RRULE:FREQ=DAILY', 'SUMMARY:Chart today', 'DESCRIPTION:Record the most fertile sign of the day in My Chart',
+    'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Chart today', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+}
+
+/* ---------------- Backup ---------------- */
+async function exportData() {
+  const name = `my-chart-backup-${todayISO()}.json`;
+  const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
+  const file = new File([blob], name, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'My Chart backup' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+function importData(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      if (!data || typeof data.entries !== 'object') throw new Error('bad');
+      const n = Object.keys(data.entries).length;
+      if (!confirm(`Restore this backup with ${n} charted days? It replaces what's on this phone now.`)) return;
+      const b = blank(); S = { ...b, ...data, settings: { ...b.settings, ...(data.settings || {}) } };
+      save(); closeSheet('#genSheet'); render(); toast('Backup restored');
+    } catch (e) { alert("That file isn't a My Chart backup."); }
+  };
+  r.readAsText(file);
+}
+
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+  setTimeout(() => t.remove(), 1800);
+}
+
+/* ---------------- Events ---------------- */
+document.addEventListener('click', e => {
+  const open = e.target.closest('[data-open]'); if (open) { openEntry(open.dataset.open); return; }
+  const cell = e.target.closest('td[data-date]'); if (cell) { openEntry(cell.dataset.date); return; }
+  const cyc = e.target.closest('td[data-cycle]'); if (cyc) { openCycle(cyc.dataset.cycle); return; }
+  const ics = e.target.closest('[data-ics]'); if (ics) { const a = S.appts.find(x => x.id === ics.dataset.ics); if (a) icsDownload('appointment.ics', apptICS(a)); return; }
+  const del = e.target.closest('[data-del-appt]'); if (del) { if (confirm('Remove this appointment?')) { S.appts = S.appts.filter(x => x.id !== del.dataset.delAppt); save(); render(); } return; }
+  const m = e.target.closest('[data-m]');
+  if (m) {
+    const k = m.dataset.m;
+    if (k === 'help') openHelp();
+    else if (k === 'settings') openSettings();
+    else if (k === 'reminder') icsDownload('chart-reminder.ics', reminderICS());
+    else if (k === 'export') exportData();
+    else if (k === 'import') $('#importFile').click();
+    else if (k === 'print') { closeSheet('#genSheet'); setTimeout(() => window.print(), 200); }
+    else if (k === 'erase') {
+      if (confirm('Erase the whole chart from this phone? Make a backup first if you might want it.') && confirm('Are you sure? This cannot be undone.')) {
+        S = blank(); save(); closeSheet('#genSheet'); render(); toast('Chart erased');
+      }
+    }
+  }
+});
+
+function bindOpts(id, fn) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('.opt'); if (!b) return;
+    fn(b.dataset.code);
+    $('#f-text').value = toText(draft);
+    renderOpts(); updatePreview();
+  });
+}
+bindOpts('#o-bleed', c => { draft.bleed = draft.bleed === c ? '' : c; });
+bindOpts('#o-mucus', c => { draft.mucus = draft.mucus === c ? '' : c; });
+bindOpts('#o-colors', c => { draft.colors = draft.colors.includes(c) ? draft.colors.filter(x => x !== c) : [...draft.colors, c]; });
+bindOpts('#o-freq', c => { draft.freq = draft.freq === c ? '' : c; });
+bindOpts('#o-other', c => {
+  if (c === 'I') draft.intercourse = !draft.intercourse;
+  else if (c === 'BSE') draft.bse = !draft.bse;
+  else draft.pain = draft.pain === c ? '' : c;
+});
+$('#f-text').addEventListener('input', () => {
+  const p = parseText($('#f-text').value);
+  Object.assign(draft, p);
+  renderOpts(); updatePreview();
+});
+$('#f-date').addEventListener('change', () => {
+  const v = $('#f-date').value; if (!v) return;
+  if (S.entries[v] && v !== draftDate && !confirm(`${longDate(v)} is already charted. Open that day instead?`)) { $('#f-date').value = draftDate; return; }
+  if (S.entries[v] && v !== draftDate) { openEntry(v); return; }
+  draftDate = v; if (!S.entries[v]) newTouched = false; updatePreview();
+});
+$('#f-new').addEventListener('change', () => { newTouched = true; draft.newCycle = $('#f-new').checked; updatePreview(); });
+$('#e-cancel').onclick = () => closeSheet('#entrySheet');
+$('#e-save').onclick = saveEntry; $('#e-save2').onclick = saveEntry;
+$('#e-delete').onclick = () => { if (confirm(`Delete ${longDate(draftDate)} from the chart?`)) { delete S.entries[draftDate]; save(); closeSheet('#entrySheet'); render(); toast('Deleted'); } };
+$('#g-close').onclick = () => closeSheet('#genSheet');
+$('#g-ok').onclick = () => { if (!gOk || gOk() !== false) closeSheet('#genSheet'); };
+$('#menuBtn').onclick = openMenu;
+$('#fab').onclick = () => openEntry(chartDayISO());
+$('#addApptBtn').onclick = openAppt;
+$('#importFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) importData(f); e.target.value = ''; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+render();
+// Scroll the chart so today's column is in view
+requestAnimationFrame(() => {
+  const td = document.querySelector('td.today-col') || [...document.querySelectorAll('td[data-date]')].pop();
+  if (td) { const sc = $('#scroller'); const lab = document.querySelector('th.lab').offsetWidth; sc.scrollLeft = Math.max(0, td.offsetLeft - lab - Math.max(0, sc.clientWidth - lab - 48 * 2 - 110)); }
+});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
