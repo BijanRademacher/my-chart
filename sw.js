@@ -1,5 +1,5 @@
 // Offline support: always try the network first (so updates show up), fall back to the cached copy.
-const CACHE = 'mychart-v2';
+const CACHE = 'mychart-v3';
 const SHELL = ['./', './index.html', './manifest.json', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

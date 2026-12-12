@@ -132,6 +132,60 @@ ul.appts button{background:none;border:0;color:var(--accent);font-size:13px;padd
 .menu-list button small{display:block;color:var(--muted);font-size:13px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;z-index:80;font-size:14px}
 
+/* View tabs */
+.tabs{display:flex;background:#efebe4;border-radius:12px;padding:3px;margin-bottom:12px}
+.tabs button{flex:1;border:0;background:none;padding:9px 4px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted)}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+
+/* One-cycle view */
+.cyc-nav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.cyc-nav button.arrow{border:1px solid var(--soft);background:#fff;border-radius:10px;width:44px;height:44px;font-size:22px;flex:none}
+.cyc-nav button.arrow:disabled{opacity:.3}
+.cyc-nav .mid{flex:1;text-align:center;min-width:0}
+.cyc-nav select{font:inherit;font-weight:700;font-size:17px;border:0;background:none;text-align:center;color:var(--ink);max-width:100%}
+.cyc-nav .dates{font-size:13px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.stats div{background:#faf8f4;border:1px solid var(--soft);border-radius:10px;padding:6px 4px;text-align:center;cursor:pointer}
+.stats b{display:block;font-size:19px;color:#b0263a}
+.stats small{font-size:11px;color:var(--muted)}
+.wkgrid{display:grid;grid-template-columns:repeat(7,1fr);border-top:2px solid var(--line);border-left:2px solid var(--line)}
+.wkgrid .c{border-right:1px solid #9a958d;border-bottom:1px solid #9a958d;min-height:118px;padding:2px 1px 4px;text-align:center;cursor:pointer;background:#fff}
+.wkgrid .c:nth-child(7n){border-right:2px solid var(--line)}
+.wkgrid .c.blank{background:#faf8f4;cursor:default}
+.wkgrid .c.today-col{background:#fff6d6}
+.wkgrid .dn{font-size:11px;font-weight:700;color:#333}
+.wkgrid .dt{font:11px/1.2 "Bradley Hand","Segoe Print","Comic Sans MS",cursive;color:#333;margin-bottom:2px}
+.wkgrid .ds{font:11px/1.15 "Bradley Hand","Segoe Print","Comic Sans MS",cursive;margin-top:3px;word-break:break-word}
+.wkgrid .ds .xtra{font-weight:700}
+.wkgrid .stamp,.wkgrid .empty-stamp{width:34px;height:47px}
+.wkgrid .stamp svg{width:27px;height:41px}
+.wkgrid-last{border-bottom:2px solid var(--line)}
+
+/* Compare view */
+.cmp-opts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:8px}
+.cmp-opts button{border:1px solid var(--soft);background:#fff;border-radius:16px;padding:5px 10px;font-size:13px}
+.cmp-opts button.on{border-color:var(--accent);background:#f6eaf3;color:var(--accent);font-weight:600}
+.cmp-wrap{overflow-x:auto}
+.cmp-row{display:flex;align-items:center;cursor:pointer;padding:3px 0}
+.cmp-row .lbl{flex:none;width:58px;font-size:11px;line-height:1.15;color:#333}
+.cmp-row .lbl b{display:block;font-size:12px}
+.cmp-cells{display:flex}
+.cmp-cells i{display:block;flex:none;height:30px;margin-right:1px;border-radius:2px;position:relative;font:700 10px/30px sans-serif;text-align:center;font-style:normal;color:#d0021b}
+.cmp-cells i.r{background:var(--red)} .cmp-cells i.g{background:var(--green)} .cmp-cells i.w{background:#fff;box-shadow:inset 0 0 0 1px #b9b3a9}
+.cmp-cells i.gb{background:var(--lgreen)} .cmp-cells i.e{background:transparent;box-shadow:inset 0 0 0 1px #eee}
+.cmp-cells i.pk{outline:2px solid #d0021b;outline-offset:-2px}
+.cmp-cells i.today{box-shadow:inset 0 -3px 0 #e0a800}
+.cmp-head{display:flex;margin-left:58px;font-size:10px;color:var(--muted);height:14px}
+.cmp-head span{flex:none;text-align:center;overflow:visible;white-space:nowrap}
+table.stat{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+table.stat th,table.stat td{padding:6px 4px;border-bottom:1px solid #eee;text-align:center}
+table.stat th{font-size:11px;color:var(--muted);font-weight:600}
+table.stat tr.avg td{font-weight:700;border-top:2px solid var(--soft)}
+table.stat tbody tr{cursor:pointer}
+
+/* Share preview */
+.share-prev{width:100%;border:1px solid var(--soft);border-radius:8px;background:#fff;margin-top:10px}
+
 @media print{
   @page{size:landscape;margin:8mm}
   header.top,.fab,#todayCard,#apptCard,.sheet,.noprint{display:none!important}
@@ -201,7 +255,16 @@ ul.appts button{background:none;border:0;color:var(--accent);font-size:13px;padd
   <section class="card" id="todayCard"></section>
 
   <section class="card">
-    <div class="scroller" id="scroller"><table class="chart" id="chart"></table></div>
+    <div class="tabs noprint" id="viewTabs">
+      <button data-view="cycle">One cycle</button><button data-view="compare">Compare</button><button data-view="chart">Full chart</button>
+    </div>
+    <div id="view-cycle"></div>
+    <div id="view-compare" class="hidden"></div>
+    <div id="view-chart" class="hidden">
+      <div class="scroller" id="scroller"><table class="chart" id="chart"></table></div>
+      <p class="small muted noprint" style="text-align:center;margin:8px 0 0">Tap any day to add or change it. Tap the red numbers on the right to edit a cycle. Swipe sideways, or turn the phone sideways, to see more days.</p>
+    </div>
+    <button class="btn secondary noprint" id="shareBtn" style="width:100%;margin-top:12px">📤 Share or save the chart</button>
     <p class="legend">Use these signs: <b>P</b> = Peak &nbsp;•&nbsp; <b>1, 2, 3</b> = Fertile days following Peak &nbsp;•&nbsp; <b>I</b> = Intercourse &nbsp;•&nbsp; <b>BSE</b> = Breast self-exam</p>
     <div class="legend-row mini noprint">
       <span><div class="stamp s-red"></div> Bleeding</span>
@@ -209,7 +272,6 @@ ul.appts button{background:none;border:0;color:var(--accent);font-size:13px;padd
       <span><div class="stamp s-baby"><svg><use href="#baby"/></svg></div> Mucus (fertile)</span>
       <span><div class="stamp s-gbaby"><svg><use href="#baby"/></svg></div> Dry but fertile (count of 3)</span>
     </div>
-    <p class="small muted noprint" style="text-align:center;margin:8px 0 0">Tap any day to add or change it. Tap the red numbers on the right to edit a cycle. Swipe the chart sideways, or turn the phone sideways to see more days.</p>
   </section>
 
   <section class="card" id="apptCard">
@@ -482,9 +544,10 @@ function stampHTML(st, cycleDay) {
 }
 
 let CYCLES = [];
+const VIEW = { view: S.settings.view || 'cycle', start: null, align: 'day' };
 function render() {
   CYCLES = buildCycles(S.entries);
-  renderChart(); renderToday(); renderAppts();
+  renderView(); renderToday(); renderAppts();
   const cur = CYCLES[CYCLES.length - 1];
   const f = cur && findDay([cur], chartDayISO());
   $('#subtitle').textContent = f ? `Cycle ${cur.n} · Day ${f.k}` : 'Fertility chart';
@@ -535,6 +598,259 @@ function renderChart() {
     h += `<tbody class="cyc">${rs}${rd}${rx}</tbody>`;
   });
   tbl.innerHTML = h;
+}
+
+/* ---------------- Views: one cycle / compare / full chart ---------------- */
+function renderView() {
+  document.querySelectorAll('#viewTabs button').forEach(b => b.classList.toggle('on', b.dataset.view === VIEW.view));
+  ['cycle', 'compare', 'chart'].forEach(v => $('#view-' + v).classList.toggle('hidden', v !== VIEW.view));
+  if (VIEW.view === 'cycle') renderCycleView();
+  else if (VIEW.view === 'compare') renderCompare();
+  else renderChart();
+}
+function setView(v) {
+  VIEW.view = v; S.settings.view = v; save(); renderView();
+  if (v === 'chart') scrollChartToToday();
+}
+function curIdx() {
+  if (!CYCLES.length) return -1;
+  const i = CYCLES.findIndex(c => c.start === VIEW.start);
+  return i >= 0 ? i : CYCLES.length - 1;
+}
+function descHTML(e) {
+  if (!e) return '';
+  let h = [e.bleed, mucusText(e)].filter(Boolean).map(esc).join('<br>');
+  const x = extrasText(e); if (x) h += `<div class="xtra">${esc(x)}</div>`;
+  return h;
+}
+const peakText = c => c.peak ? (c.provisional && !c.next ? c.peak + '?' : String(c.peak)) : '';
+const endDate = c => c.next ? addDays(c.next, -1) : c.days[c.days.length - 1].date;
+
+function renderCycleView() {
+  const box = $('#view-cycle');
+  if (!CYCLES.length) { box.innerHTML = '<p class="muted">No days charted yet. Tap <b>+ Chart today</b> to start.</p>'; return; }
+  const i = curIdx(), c = CYCLES[i], N = c.days.length - 1, today = chartDayISO();
+  const opts = CYCLES.map((x, j) => `<option value="${j}" ${j === i ? 'selected' : ''}>Cycle ${x.n}${x.next ? '' : ' (current)'}</option>`).join('');
+  let h = `<div class="cyc-nav">
+      <button class="arrow" data-cyc="${i - 1}" ${i === 0 ? 'disabled' : ''} aria-label="Previous cycle">‹</button>
+      <div class="mid"><select id="cycSel" aria-label="Pick a cycle">${opts}</select>
+        <div class="dates">${longDate(c.start)} – ${c.next ? longDate(endDate(c)) : 'today'}</div></div>
+      <button class="arrow" data-cyc="${i + 1}" ${i === CYCLES.length - 1 ? 'disabled' : ''} aria-label="Next cycle">›</button>
+    </div>
+    <div class="stats" data-cycle="${c.start}">
+      <div><b>${c.length ?? N}</b><small>${c.length ? 'Cycle length' : 'Days so far'}</small></div>
+      <div><b>${peakText(c) || '–'}</b><small>Peak day</small></div>
+      <div><b>${c.ppp ?? '–'}</b><small>PPP</small></div>
+      <div><b>${esc(c.meta.mcs || '–')}</b><small>MCS</small></div>
+    </div><div class="wkgrid">`;
+  const cells = Math.ceil(N / 7) * 7;
+  for (let d = 1; d <= cells; d++) {
+    if (d > N) { h += '<div class="c blank"></div>'; continue; }
+    const { date, e } = c.days[d];
+    h += `<div class="c${date === today ? ' today-col' : ''}" data-date="${date}"><div class="dn">${d}</div><div class="dt">${shortDate(date)}</div>${stampHTML(c.stamps[d], d)}<div class="ds">${descHTML(e)}</div></div>`;
+  }
+  h += '</div>';
+  if (c.meta.notes) h += `<p class="small"><b>Notes:</b> ${esc(c.meta.notes)}</p>`;
+  h += '<p class="small muted" style="text-align:center;margin:8px 0 0">Tap a day to change it. Tap the numbers at the top to add the MCS or notes. Use ‹ › to see past cycles.</p>';
+  box.innerHTML = h;
+}
+
+function renderCompare() {
+  const box = $('#view-compare');
+  if (!CYCLES.length) { box.innerHTML = '<p class="muted">No cycles yet.</p>'; return; }
+  const byPeak = VIEW.align === 'peak';
+  const P0 = Math.max(0, ...CYCLES.map(c => c.peak || 0));
+  const off = c => byPeak && c.peak ? P0 - c.peak : 0;
+  const cols = Math.max(...CYCLES.map(c => off(c) + c.days.length - 1));
+  const avail = Math.max(240, box.clientWidth) - 58;
+  const w = Math.max(4, Math.min(22, Math.floor(avail / cols) - 1));
+  const today = chartDayISO();
+  let head = '';
+  for (let col = 1; col <= cols; col++) {
+    let t = '';
+    if (byPeak) { const r = col - P0; t = r === 0 ? 'P' : (r % 7 === 0 ? (r > 0 ? '+' + r : String(r)) : ''); }
+    else t = (col === 1 || col % 7 === 0) ? String(col) : '';
+    head += `<span style="width:${w + 1}px">${t}</span>`;
+  }
+  let rows = '';
+  const CLS = { red: 'r', green: 'g', baby: 'w', gbaby: 'gb' };
+  CYCLES.forEach((c, j) => {
+    let cells = '';
+    for (let col = 1; col <= cols; col++) {
+      const d = col - off(c);
+      if (d < 1 || d >= c.days.length) { cells += `<i style="width:${w}px;visibility:hidden"></i>`; continue; }
+      const st = c.stamps[d];
+      const isPk = st && st.isP && d === c.peak;
+      cells += `<i class="${st && st.stamp ? CLS[st.stamp] : 'e'}${isPk ? ' pk' : ''}${c.days[d].date === today ? ' today' : ''}" style="width:${w}px">${isPk && w >= 10 ? 'P' : ''}</i>`;
+    }
+    rows += `<div class="cmp-row" data-cmp="${j}"><div class="lbl"><b>Cycle ${c.n}</b>${shortDate(c.start)}</div><div class="cmp-cells">${cells}</div></div>`;
+  });
+  const done = CYCLES.filter(c => c.length);
+  const avg = k => { const v = done.map(c => c[k]).filter(Number.isFinite); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : '–'; };
+  const stat = CYCLES.map((c, j) => `<tr data-cmp="${j}"><td><b>${c.n}</b></td><td>${shortDate(c.start)}</td><td>${c.length ?? (c.days.length - 1) + '…'}</td><td>${peakText(c) || '–'}</td><td>${c.ppp ?? '–'}</td><td>${esc(c.meta.mcs || '–')}</td></tr>`).join('');
+  box.innerHTML = `
+    <div class="cmp-opts">Line up by:
+      <button data-align="day" class="${byPeak ? '' : 'on'}">Cycle day</button>
+      <button data-align="peak" class="${byPeak ? 'on' : ''}">Peak day</button></div>
+    <div class="cmp-wrap"><div class="cmp-head">${head}</div>${rows}</div>
+    <table class="stat"><thead><tr><th>Cycle</th><th>Started</th><th>Length</th><th>Peak</th><th>PPP</th><th>MCS</th></tr></thead>
+      <tbody>${stat}</tbody>
+      ${done.length > 1 ? `<tfoot><tr class="avg"><td colspan="2">Average</td><td>${avg('length')}</td><td>${avg('peak')}</td><td>${avg('ppp')}</td><td></td></tr></tfoot>` : ''}</table>
+    <p class="small muted" style="text-align:center;margin:8px 0 0">Red outline = Peak day. Tap a cycle to open it. "Peak day" lines every cycle up on its Peak.</p>`;
+}
+
+/* ---------------- Share as picture or PDF ---------------- */
+const HAND = '"Bradley Hand","Segoe Print","Comic Sans MS",cursive', SANS = '-apple-system,"Segoe UI",Roboto,Helvetica,sans-serif';
+function drawBaby(x, bx, by, bw, bh) {
+  const circ = (cx, cy, r) => { const p = new Path2D(); p.arc(cx, cy, r, 0, Math.PI * 2); return p; };
+  const ell = (cx, cy, rx, ry, rot) => { const p = new Path2D(); p.ellipse(cx, cy, rx, ry, rot, 0, Math.PI * 2); return p; };
+  x.save(); x.translate(bx, by); x.scale(bw / 40, bh / 60); x.lineCap = 'round'; x.lineJoin = 'round';
+  const limbs = ['M14.5 26 Q9 28.5 9.6 33.5', 'M25.5 26 Q31 25.5 31.2 20.5', 'M16.8 38 Q15.6 44 13.6 49.5', 'M23.2 38 Q25.6 43.5 28 48.5'].map(s => new Path2D(s));
+  x.strokeStyle = '#111'; x.lineWidth = 5.6; limbs.forEach(p => x.stroke(p));
+  x.strokeStyle = '#fff'; x.lineWidth = 3.4; limbs.forEach(p => x.stroke(p));
+  [circ(9.6, 34.3, 2.1), circ(31.3, 19.6, 2.1), ell(12.2, 50.8, 3.3, 1.9, 0), ell(29.4, 49.8, 3.3, 1.9, -Math.PI / 12),
+   new Path2D('M14 23.2C10.8 27 10.8 35.6 14.8 39.2h10.4c4-3.6 4-12.2.8-16C22.9 21.4 17.1 21.4 14 23.2z'),
+   new Path2D('M12.6 33.2Q20 36.6 27.4 33.2L25.6 39.6Q20 41.6 14.4 39.6Z'),
+   circ(11, 13.6, 2.2), circ(29, 13.6, 2.2), circ(20, 13, 9.2)].forEach(p => {
+    x.fillStyle = '#fff'; x.fill(p); x.strokeStyle = '#111'; x.lineWidth = 1.2; x.stroke(p);
+  });
+  x.strokeStyle = '#111'; x.lineWidth = 1.1;
+  ['M18.6 4.2q1.2-2.4 3.4-1.2q1.2 1.2-.4 2.2q-1.2.6-1.6-.6', 'M14.8 12.4q1.6 1.4 3.2 0M22 12.4q1.6 1.4 3.2 0', 'M17.6 16.8q2.4 2 4.8 0'].forEach(s => x.stroke(new Path2D(s)));
+  x.fillStyle = '#111'; x.fill(circ(20, 29.8, 0.8));
+  x.fillStyle = 'rgba(244,169,168,.55)'; x.fill(circ(14.6, 16, 1.5)); x.fill(circ(25.4, 16, 1.5));
+  x.restore();
+}
+function drawStamp(x, sx, sy, w, h, st, d) {
+  if (!st || !st.stamp) return;
+  x.fillStyle = { red: '#c8202c', green: '#2d7d32', baby: '#fff', gbaby: '#a5d67e' }[st.stamp];
+  x.fillRect(sx, sy, w, h);
+  if (st.stamp === 'baby') { x.strokeStyle = '#b9b3a9'; x.lineWidth = 1; x.strokeRect(sx + .5, sy + .5, w - 1, h - 1); }
+  if (st.stamp === 'baby' || st.stamp === 'gbaby') drawBaby(x, sx + w * 0.1, sy + h * 0.06, w * 0.8, h * 0.88);
+  x.textAlign = 'left'; x.textBaseline = 'top';
+  if (st.isP || st.num) { x.font = `700 14px ${HAND}`; x.fillStyle = st.isP ? '#d0021b' : '#111'; x.fillText(st.isP ? 'P' : String(st.num), sx + 3, sy + 2); }
+  if (d === 7) { x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(sx, sy + h - 10, w, 10); x.fillStyle = '#111'; x.font = `700 8px ${SANS}`; x.textAlign = 'center'; x.fillText('BSE', sx + w / 2, sy + h - 9); }
+}
+function drawChartImage(cycles) {
+  const LW = 84, CW = 46, SW = 120, HH = 30, RS = 62, RD = 22, RX = 48, M = 24, TH = 50, LH = 40;
+  const cols = Math.max(35, ...cycles.map(c => c.days.length - 1));
+  const blockH = RS + RD + RX, gw = LW + cols * CW + SW;
+  const W = M * 2 + gw, H = M * 2 + TH + HH + cycles.length * blockH + LH;
+  const scale = Math.min(2, Math.sqrt(14e6 / (W * H)));
+  const cv = document.createElement('canvas'); cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
+  const x = cv.getContext('2d'); x.scale(scale, scale);
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  const first = cycles[0], last = cycles[cycles.length - 1];
+  x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = '#1d1d1f'; x.font = `700 20px ${SANS}`;
+  x.fillText(cycles.length === 1 ? `Fertility chart · Cycle ${first.n}` : `Fertility chart · Cycles ${first.n}–${last.n}`, M, M + 12);
+  x.font = `13px ${SANS}`; x.fillStyle = '#6e6a64';
+  x.fillText(`${longDate(first.start)} – ${last.next ? longDate(endDate(last)) : 'today'}   ·   made ${longDate(todayISO())}`, M, M + 34);
+  const gx = M, y0 = M + TH, yEnd = y0 + HH + cycles.length * blockH;
+  x.font = `600 13px ${SANS}`; x.textAlign = 'center'; x.fillStyle = '#111';
+  for (let d = 1; d <= cols; d++) x.fillText(String(d), gx + LW + (d - 0.5) * CW, y0 + HH / 2);
+  x.fillText('Cycle', gx + LW + cols * CW + SW / 2, y0 + HH / 2);
+  let y = y0 + HH;
+  const hline = (yy, lw, col, inner) => { x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); x.moveTo(gx, yy); x.lineTo(inner ? gx + LW + cols * CW : gx + gw, yy); x.stroke(); };
+  cycles.forEach(c => {
+    x.font = `11px ${SANS}`; x.fillStyle = '#555'; x.textAlign = 'right'; x.textBaseline = 'middle';
+    x.fillText('Stamp', gx + LW - 6, y + RS / 2); x.fillText('Date', gx + LW - 6, y + RS + RD / 2); x.fillText('Description', gx + LW - 6, y + RS + RD + RX / 2);
+    for (let d = 1; d <= cols; d++) {
+      const cx = gx + LW + (d - 1) * CW;
+      if (d < c.days.length) {
+        const { date, e } = c.days[d];
+        drawStamp(x, cx + (CW - 34) / 2, y + (RS - 50) / 2, 34, 50, c.stamps[d], d);
+        x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#222'; x.font = `12px ${HAND}`;
+        x.fillText(shortDate(date), cx + CW / 2, y + RS + RD / 2);
+        if (e) [e.bleed, mucusText(e), extrasText(e)].filter(Boolean).forEach((t, k) => {
+          x.font = k === 2 ? `700 11px ${HAND}` : `12px ${HAND}`; x.fillText(t, cx + CW / 2, y + RS + RD + 10 + k * 13, CW - 3);
+        });
+      } else if (d === 7) { x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#999'; x.font = `700 9px ${SANS}`; x.fillText('BSE', cx + CW / 2, y + RS - 8); }
+    }
+    x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#b0263a'; x.font = `15px ${HAND}`;
+    const sx = gx + LW + cols * CW + 8;
+    [`Cycle: ${c.length ?? ''}`, `Peak: ${peakText(c)}`, `PPP: ${c.ppp ?? ''}`, `MCS: ${c.meta.mcs || ''}`].forEach((t, k) => x.fillText(t, sx, y + 16 + k * 22));
+    if (!c.next) { x.fillStyle = '#6e6a64'; x.font = `11px ${SANS}`; x.fillText('current cycle', sx, y + 16 + 4 * 22); }
+    hline(y + RS, 1, '#9a958d', true); hline(y + RS + RD, 1, '#9a958d', true);
+    y += blockH; hline(y, 2, '#2b2b2b');
+  });
+  for (let d = 1; d <= cols; d++) {
+    const xx = gx + LW + d * CW; x.strokeStyle = d % 7 === 0 ? '#2b2b2b' : '#9a958d'; x.lineWidth = d % 7 === 0 ? 2 : 1;
+    x.beginPath(); x.moveTo(xx, y0); x.lineTo(xx, yEnd); x.stroke();
+  }
+  hline(y0 + HH, 1, '#9a958d');
+  x.strokeStyle = '#2b2b2b'; x.lineWidth = 2;
+  [gx + LW, gx + LW + cols * CW].forEach(xx => { x.beginPath(); x.moveTo(xx, y0); x.lineTo(xx, yEnd); x.stroke(); });
+  x.strokeRect(gx, y0, gw, yEnd - y0);
+  x.fillStyle = '#333'; x.font = `13px ${SANS}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('P = Peak   •   1, 2, 3 = Fertile days following Peak   •   I = Intercourse   •   BSE = Breast self-exam', W / 2, yEnd + LH / 2 + 4);
+  return cv;
+}
+const dataURLtoBytes = u => { const b = atob(u.split(',')[1]); const a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+function makePDF(canvas) {
+  const jpg = dataURLtoBytes(canvas.toDataURL('image/jpeg', 0.92));
+  const iw = canvas.width, ih = canvas.height;
+  const pw = 792, ph = Math.round(792 * ih / iw * 100) / 100;   // 11 in wide, height to match
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const add = b => { if (typeof b === 'string') b = enc.encode(b); parts.push(b); len += b.length; };
+  const obj = (n, s) => { offs[n] = len; add(`${n} 0 obj\n${s}\nendobj\n`); };
+  add('%PDF-1.4\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  offs[4] = len;
+  add(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${iw} /Height ${ih} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);
+  add(jpg); add('\nendstream\nendobj\n');
+  const cs = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+  obj(5, `<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+  const xref = len;
+  let t = 'xref\n0 6\n0000000000 65535 f \n';
+  for (let i = 1; i <= 5; i++) t += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  add(t + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+let SHARE = { which: 'one', fmt: 'png', file: null };
+function openShare() {
+  if (!CYCLES.length) { toast('Nothing to share yet'); return; }
+  const c = CYCLES[curIdx()];
+  SHARE.which = VIEW.view === 'cycle' ? 'one' : 'all';
+  openGen('Share or save', `
+    <p class="small muted" style="margin-top:0">Makes a picture or PDF of the chart. Then pick Messages, Mail, AirDrop, Save Image (Photos) or Save to Files.</p>
+    <h3>Which cycles</h3>
+    <div class="cmp-opts" id="sh-which"><button data-v="one">Cycle ${c.n}</button>${CYCLES.length > 3 ? '<button data-v="last3">Last 3</button>' : ''}<button data-v="all">All ${CYCLES.length} cycles</button></div>
+    <h3>Format</h3>
+    <div class="cmp-opts" id="sh-fmt"><button data-v="png">Picture</button><button data-v="pdf">PDF</button></div>
+    <img id="sh-prev" class="share-prev" alt="Preview of the chart">
+    <button class="btn" id="sh-go" style="width:100%;margin-top:12px">Share…</button>`, 'Share…', () => { doShare(); return false; });
+  prepareShare();
+}
+function prepareShare() {
+  document.querySelectorAll('#sh-which button').forEach(b => b.classList.toggle('on', b.dataset.v === SHARE.which));
+  document.querySelectorAll('#sh-fmt button').forEach(b => b.classList.toggle('on', b.dataset.v === SHARE.fmt));
+  const i = curIdx();
+  const list = SHARE.which === 'one' ? [CYCLES[i]] : SHARE.which === 'last3' ? CYCLES.slice(-3) : CYCLES;
+  const cv = drawChartImage(list);
+  const png = cv.toDataURL('image/png');
+  $('#sh-prev').src = png;
+  const name = 'fertility-chart' + (SHARE.which === 'one' ? '-cycle-' + CYCLES[i].n : '') + '-' + todayISO();
+  SHARE.file = SHARE.fmt === 'pdf'
+    ? new File([makePDF(cv)], name + '.pdf', { type: 'application/pdf' })
+    : new File([dataURLtoBytes(png)], name + '.png', { type: 'image/png' });
+}
+function doShare() {
+  const f = SHARE.file; if (!f) return;
+  const fallback = () => {
+    const url = URL.createObjectURL(f); const a = document.createElement('a'); a.href = url; a.download = f.name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); toast('Saved: ' + f.name);
+  };
+  if (navigator.canShare && navigator.canShare({ files: [f] })) {
+    navigator.share({ files: [f], title: 'Fertility chart' }).catch(e => { if (e.name !== 'AbortError') fallback(); });
+  } else fallback();
+}
+
+function scrollChartToToday() {
+  requestAnimationFrame(() => {
+    const td = document.querySelector('td.today-col') || [...document.querySelectorAll('td[data-date]')].pop();
+    if (td) { const sc = $('#scroller'); const lab = document.querySelector('th.lab').offsetWidth; sc.scrollLeft = Math.max(0, td.offsetLeft - lab - Math.max(0, sc.clientWidth - lab - 48 * 2 - 110)); }
+  });
 }
 
 function fmtTime(t) {
@@ -695,7 +1011,7 @@ function openMenu() {
     <button data-m="reminder">⏰ Nightly charting reminder<small>Adds a daily 9 PM reminder to the iPhone Calendar</small></button>
     <button data-m="export">💾 Back up my chart<small>Save a copy to Files, iCloud Drive or email</small></button>
     <button data-m="import">📂 Restore from a backup</button>
-    <button data-m="print">🖨️ Print / save chart as PDF<small>To bring to follow-ups</small></button>
+    <button data-m="share">📤 Share or save the chart<small>As a picture or PDF: text, email, AirDrop, Photos or Files</small></button>
     <button data-m="erase" style="color:var(--red)">🗑️ Erase everything</button>
   </div>
   <p class="small muted">Your chart is stored only on this phone, in this app. Nothing is sent anywhere. Make a backup now and then.</p>`);
@@ -804,8 +1120,15 @@ function toast(msg) {
 /* ---------------- Events ---------------- */
 document.addEventListener('click', e => {
   const open = e.target.closest('[data-open]'); if (open) { openEntry(open.dataset.open); return; }
-  const cell = e.target.closest('td[data-date]'); if (cell) { openEntry(cell.dataset.date); return; }
-  const cyc = e.target.closest('td[data-cycle]'); if (cyc) { openCycle(cyc.dataset.cycle); return; }
+  const cell = e.target.closest('[data-date]'); if (cell) { openEntry(cell.dataset.date); return; }
+  const cyc = e.target.closest('[data-cycle]'); if (cyc) { openCycle(cyc.dataset.cycle); return; }
+  const tab = e.target.closest('#viewTabs [data-view]'); if (tab) { setView(tab.dataset.view); return; }
+  const nav = e.target.closest('[data-cyc]'); if (nav) { const c = CYCLES[Number(nav.dataset.cyc)]; if (c) { VIEW.start = c.start; renderCycleView(); } return; }
+  const cmp = e.target.closest('[data-cmp]'); if (cmp) { VIEW.start = CYCLES[Number(cmp.dataset.cmp)].start; setView('cycle'); $('#view-cycle').scrollIntoView({ behavior: 'smooth' }); return; }
+  const al = e.target.closest('[data-align]'); if (al) { VIEW.align = al.dataset.align; renderCompare(); return; }
+  const shw = e.target.closest('#sh-which button'); if (shw) { SHARE.which = shw.dataset.v; prepareShare(); return; }
+  const shf = e.target.closest('#sh-fmt button'); if (shf) { SHARE.fmt = shf.dataset.v; prepareShare(); return; }
+  if (e.target.closest('#sh-go')) { doShare(); return; }
   const ics = e.target.closest('[data-ics]'); if (ics) { const a = S.appts.find(x => x.id === ics.dataset.ics); if (a) icsDownload('appointment.ics', apptICS(a)); return; }
   const del = e.target.closest('[data-del-appt]'); if (del) { if (confirm('Remove this appointment?')) { S.appts = S.appts.filter(x => x.id !== del.dataset.delAppt); save(); render(); } return; }
   const m = e.target.closest('[data-m]');
@@ -816,7 +1139,7 @@ document.addEventListener('click', e => {
     else if (k === 'reminder') icsDownload('chart-reminder.ics', reminderICS());
     else if (k === 'export') exportData();
     else if (k === 'import') $('#importFile').click();
-    else if (k === 'print') { closeSheet('#genSheet'); setTimeout(() => window.print(), 200); }
+    else if (k === 'share') openShare();
     else if (k === 'erase') {
       if (confirm('Erase the whole chart from this phone? Make a backup first if you might want it.') && confirm('Are you sure? This cannot be undone.')) {
         S = blank(); save(); closeSheet('#genSheet'); render(); toast('Chart erased');
@@ -865,12 +1188,12 @@ $('#addApptBtn').onclick = openAppt;
 $('#importFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) importData(f); e.target.value = ''; });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
+$('#shareBtn').onclick = openShare;
+document.addEventListener('change', e => { if (e.target.id === 'cycSel') { VIEW.start = CYCLES[Number(e.target.value)].start; renderCycleView(); } });
+let resizeT; window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (VIEW.view === 'compare') renderCompare(); }, 150); });
+
 render();
-// Scroll the chart so today's column is in view
-requestAnimationFrame(() => {
-  const td = document.querySelector('td.today-col') || [...document.querySelectorAll('td[data-date]')].pop();
-  if (td) { const sc = $('#scroller'); const lab = document.querySelector('th.lab').offsetWidth; sc.scrollLeft = Math.max(0, td.offsetLeft - lab - Math.max(0, sc.clientWidth - lab - 48 * 2 - 110)); }
-});
+if (VIEW.view === 'chart') scrollChartToToday();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
